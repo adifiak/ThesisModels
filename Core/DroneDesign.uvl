@@ -1,0 +1,135 @@
+features
+	DroneDesign
+		mandatory
+			rcReceiver
+				alternative
+					Crossfire900Receiver {mass 10, cost 40, power 1}
+					Elrs2400Receiver {mass 5, cost 20, power 1}
+			power
+				alternative
+					LiIonPack {mass 80, cost 40}
+						mandatory
+							cellModule\LiIonPack
+								alternative
+									LiIon6S2P21700Module {mass 840, cost 135, energy 216}
+									LiIon4S2P21700Module {mass 560, cost 90, energy 144}
+									LiIon4S2P18650Module {mass 376, cost 60, energy 86}
+					LiPoPack {mass 30, cost 10}
+						mandatory
+							cellModule\LiPoPack
+								alternative
+									LiPo6S8000 {mass 1050, cost 180, energy 178}
+									LiPo4S5000 {mass 550, cost 80, energy 74}
+									LiPo6S10000 {mass 1300, cost 230, energy 222}
+			airframe
+				alternative
+					Hex800Airframe {mass 1100, cost 250}
+					Quad650Airframe {mass 550, cost 120}
+					Quad450Airframe {mass 300, cost 60}
+			flightController
+				alternative
+					SingleImuFc {mass 40, cost 120, power 3}
+						mandatory
+							firmware\SingleImuFc
+								alternative
+									ArduPilotFirmware\firmware\SingleImuFc
+									Px4Firmware\firmware\SingleImuFc
+					TripleImuFc {mass 75, cost 350, power 5}
+						mandatory
+							firmware\TripleImuFc
+								alternative
+									ArduPilotFirmware\firmware\TripleImuFc
+									Px4Firmware\firmware\TripleImuFc
+			navigation
+				alternative
+					RtkGnss {mass 60, cost 250, power 2}
+					DualGnss {mass 90, cost 400, power 3}
+					GnssModule {mass 20, cost 30, power 1}
+			telemetry
+				alternative
+					DigitalVideoLink {mass 40, cost 180, power 8}
+					SikRadio {mass 30, cost 60, power 1}
+					LteModem {mass 50, cost 120, power 4}
+			propulsion
+				alternative
+					HexSingleEscDrive {mass 180, cost 180}
+						mandatory
+							motors\HexSingleEscDrive
+								alternative
+									Hex2814Motors {mass 540, cost 240, power 520, thrust 9000}
+									Hex3510Motors {mass 780, cost 360, power 750, thrust 13500}
+					QuadSingleEscDrive {mass 120, cost 120}
+						mandatory
+							motors\QuadSingleEscDrive
+								alternative
+									Quad2207Motors\motors\QuadSingleEscDrive {mass 140, cost 80, power 250, thrust 4000}
+									Quad2814Motors\motors\QuadSingleEscDrive {mass 360, cost 160, power 350, thrust 6000}
+									Quad3510Motors\motors\QuadSingleEscDrive {mass 520, cost 240, power 500, thrust 9000}
+					Quad4in1EscDrive {mass 40, cost 90}
+						mandatory
+							motors\Quad4in1EscDrive
+								alternative
+									Quad2207Motors\motors\Quad4in1EscDrive {mass 140, cost 80, power 250, thrust 4000}
+									Quad3510Motors\motors\Quad4in1EscDrive {mass 520, cost 240, power 500, thrust 9000}
+									Quad2814Motors\motors\Quad4in1EscDrive {mass 360, cost 160, power 350, thrust 6000}
+		optional
+			gimbal
+				alternative
+					ThreeAxisGimbal {mass 450, cost 450, power 8}
+					TwoAxisGimbal {mass 250, cost 200, power 5}
+			payload
+				alternative
+					DeliveryWinch {mass 600, cost 500, power 20}
+					MappingCamera {mass 350, cost 900, power 6}
+						mandatory
+							lens
+								alternative
+									Lens35mm {mass 140, cost 450}
+									Lens24mm {mass 100, cost 300}
+					Lidar {mass 900, cost 4000, power 15}
+					ThermalCamera {mass 150, cost 400, power 3}
+						mandatory
+							core
+								alternative
+									Core640Optics25mm {mass 190, cost 4500, power 3}
+									Core640Optics13mm {mass 140, cost 3500, power 3}
+									Core384 {mass 80, cost 1500, power 2}
+			companionComputer
+				alternative
+					GpuModule {mass 250, cost 600, power 20}
+					ArmSbc {mass 60, cost 90, power 6}
+			parachute
+				alternative
+					PyroParachute {mass 220, cost 400}
+					SpringParachute {mass 300, cost 250}
+
+
+constraints
+	//Product-line Wide
+	Lidar => companionComputer
+	ThermalCamera => gimbal
+	RtkGnss => (SikRadio | LteModem)
+	Hex800Airframe <=> HexSingleEscDrive
+	DeliveryWinch => (Quad650Airframe | Hex800Airframe)
+	parachute => TripleImuFc
+	GpuModule => (LiPo6S8000 | LiPo6S10000 | LiIon6S2P21700Module)
+	Quad450Airframe => sum(mass) < 2000
+	Quad650Airframe => sum(mass) < 4000
+	Hex800Airframe => sum(mass) < 7000
+	sum(thrust) > 2 * sum(mass)
+	sum(energy) * 60 > 15 * sum(power)
+	(LiIon4S2P18650Module | LiIon4S2P21700Module) => sum(power) < 400
+	LiIon6S2P21700Module => sum(power) < 600
+	sum(cost) < 8000
+	
+	//Inspection
+	ThermalCamera
+	sum(energy) * 60 > 25 * sum(power)
+	
+	//Mapping
+	MappingCamera & RtkGnss
+	sum(energy) * 60 > 30 * sum(power)
+	
+	//Delivery
+	DeliveryWinch & parachute
+	sum(thrust) > 2 * (sum(mass) + 1000)
